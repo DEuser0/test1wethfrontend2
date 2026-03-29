@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>WETH9 Frontend</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+  <h1>WETH9 Frontend</h1>
+
+  <button id="connect">Connect Wallet</button>
+  <p id="account"></p>
+
+  <hr>
+
+  <h2>Deposit ETH → WETH</h2>
+  <input id="depositAmount" type="text" placeholder="Amount in ETH">
+  <button id="depositBtn">Deposit</button>
+
+  <hr>
+
+  <h2>Withdraw WETH → ETH</h2>
+  <input id="withdrawAmount" type="text" placeholder="Amount in WETH">
+  <button id="withdrawBtn">Withdraw</button>
+
+  <hr>
+
+  <h2>Approve Spender</h2>
+  <input id="spender" type="text" placeholder="Spender address">
+  <input id="approveAmount" type="text" placeholder="Amount in WETH">
+  <button id="approveBtn">Approve</button>
+
+  <script>
+    // WETH9 ABI (minimal)
+    const ABI = [
+      "function deposit() payable",
+      "function withdraw(uint wad)",
+      "function approve(address guy, uint wad) returns (bool)",
+      "function balanceOf(address) view returns (uint)"
+    ];
+
+    // Replace with the WETH9 address on your network
+    const WETH_ADDRESS = "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"; // Mainnet WETH9
+
+    let provider, signer, weth;
+
+    document.getElementById("connect").onclick = async () => {
+      if (!window.ethereum) {
+        alert("Install MetaMask");
+        return;
+      }
+
+      await ethereum.request({ method: "eth_requestAccounts" });
+
+      provider = new ethers.providers.Web3Provider(window.ethereum);
+      signer = provider.getSigner();
+
+      const address = await signer.getAddress();
+      document.getElementById("account").textContent = "Connected: " + address;
+
+      weth = new ethers.Contract(WETH_ADDRESS, ABI, signer);
+    };
+
+    // Deposit ETH → WETH
+    document.getElementById("depositBtn").onclick = async () => {
+      const amount = document.getElementById("depositAmount").value;
+      const tx = await weth.deposit({ value: ethers.utils.parseEther(amount) });
+      await tx.wait();
+      alert("Deposit complete");
+    };
+
+    // Withdraw WETH → ETH
+    document.getElementById("withdrawBtn").onclick = async () => {
+      const amount = document.getElementById("withdrawAmount").value;
+      const tx = await weth.withdraw(ethers.utils.parseEther(amount));
+      await tx.wait();
+      alert("Withdraw complete");
+    };
+
+    // Approve spender
+    document.getElementById("approveBtn").onclick = async () => {
+      const spender = document.getElementById("spender").value;
+      const amount = document.getElementById("approveAmount").value;
+
+      const tx = await weth.approve(
+        spender,
+        ethers.utils.parseEther(amount)
+      );
+
+      await tx.wait();
+      alert("Approval complete");
+    };
+  </script>
+</body>
+</html>
